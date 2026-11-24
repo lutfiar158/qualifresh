@@ -2,16 +2,23 @@
 
 Aplikasi web untuk mendeteksi kualitas visual buah dan sayuran (**Fresh**, **Moderate**, **Poor**) menggunakan **MobileNetV2 (TensorFlow/Keras)** dan **Streamlit**.
 
+## 🔄 Alur Kerja (Schema)
+
+1. **Pelatihan Model di Kaggle**: Proses training model dilakukan di notebook **Kaggle** (menggunakan dataset gambar dengan 3 kelas: `Fresh`, `Moderate`, `Poor`), lalu menghasilkan file model `qualifresh.keras`.
+2. **Integrasi Model**: File `qualifresh.keras` hasil training dari Kaggle disimpan ke folder `model/qualifresh.keras`.
+3. **Inferensi di Aplikasi Web**: `app.py` memuat `model/qualifresh.keras` untuk memprediksi foto yang diunggah pengguna melalui Streamlit.
+
 ## 📁 Struktur Proyek
 
 ```text
 QualiFresh/
-├── app.py                  # Aplikasi web Streamlit (upload foto & hasil prediksi)
-├── train_model.py          # Script training model MobileNetV2
-├── dataset/                # Data gambar (fresh, moderate, poor)
+├── app.py                    # Aplikasi web Streamlit (upload foto & hasil prediksi)
+├── train_model.py            # Script referensi/baseline training model lokal (v1)
+├── dataset/                  # Contoh dataset lokal (fresh, moderate, poor)
 ├── model/
-│   └── qualifresh.keras    # Model terlatih siap pakai
-├── requirements.txt        # Daftar library Python
+│   ├── qualifresh.keras      # Model utama hasil training dari Kaggle
+│   └── qualifresh-v1.keras   # Model versi awal (training lokal)
+├── requirements.txt          # Daftar library Python
 └── .gitignore
 ```
 
@@ -53,14 +60,14 @@ streamlit run app.py
 Buka `http://localhost:8501` di browser.
 
 > **Akses dari HP / Device Lain (1 Wi-Fi):**
-> Jalankan `streamlit run app.py --server.address 0.0.0.0`, lalu buka alamat **Network URL** yang muncul di terminal dari browser HP/tablet. Aplikasi juga otomatis menyesuaikan rotasi foto dari kamera HP.
+> Jalankan `streamlit run app.py --server.address 0.0.0.0`, lalu buka **Network URL** yang muncul di terminal dari browser HP/tablet. Aplikasi otomatis menyesuaikan rotasi foto dari kamera HP.
 
-## 🧠 Melatih Ulang Model (Opsional)
+## 🧠 Pembaruan Model via Kaggle
 
-Jika menambah gambar baru ke folder `dataset/fresh`, `dataset/moderate`, dan `dataset/poor`, jalankan:
-```bash
-python train_model.py
-```
+Jika melatih ulang atau memperbarui model di Kaggle:
+1. Export model dalam format Keras (`.keras`) dengan urutan kelas `["Fresh", "Moderate", "Poor"]` dan input ukuran `224x224`.
+2. Unduh file model dan timpa `model/qualifresh.keras` di proyek ini.
+3. Jalankan ulang `streamlit run app.py`.
 
 ## ⚠️ Catatan
 
