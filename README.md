@@ -11,7 +11,7 @@ Aplikasi web untuk mendeteksi kualitas visual buah dan sayuran (**Fresh**, **Mod
 ## 📁 Struktur Proyek
 
 ```text
-QualiFresh/
+qualifresh/
 ├── app.py                    # Aplikasi web Streamlit (upload foto & hasil prediksi)
 ├── train_model.py            # Script referensi/baseline training model lokal (v1)
 ├── dataset/                  # Contoh dataset lokal (fresh, moderate, poor)
@@ -28,8 +28,8 @@ Pastikan **Python 3.10 – 3.12** sudah terpasang.
 
 ### 1. Clone & Masuk ke Folder Proyek
 ```bash
-git clone <url-repo-github-anda>
-cd QualiFresh
+git clone https://github.com/lutfiar158/qualifresh.git
+cd qualifresh
 ```
 
 ### 2. Buat & Aktifkan Virtual Environment
