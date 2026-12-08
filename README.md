@@ -1,28 +1,51 @@
+---
+title: Qualifresh
+emoji: 🐨
+colorFrom: red
+colorTo: green
+sdk: gradio
+sdk_version: 6.33.0
+python_version: '3.12'
+app_file: app.py
+pinned: false
+short_description: 'aplikasi untuk mengecek kondisi visual buah '
+---
+
 # 🍎 QualiFresh
 
-Aplikasi web untuk mendeteksi kualitas visual buah dan sayuran (**Fresh**, **Moderate**, **Poor**) menggunakan **MobileNetV2 (TensorFlow/Keras)** dan **Streamlit**.
+Aplikasi web untuk mengevaluasi kondisi visual buah dan sayuran (**Fresh**, **Moderate**, **Poor**) menggunakan **MobileNetV2 (TensorFlow/Keras)** dan **Gradio**, lengkap dengan estimasi lama simpan, rekomendasi penanganan, serta informasi edukatif untuk membantu mengurangi *food waste*.
 
 ## 🔄 Alur Kerja (Schema)
 
 1. **Pelatihan Model di Kaggle**: Training dilakukan melalui notebook Kaggle ([QualiFresh Notebook](https://www.kaggle.com/code/lutfiarrahmanmaarif/qualifresh)) menggunakan **FruitQ Dataset** (3 kelas: `Fresh`, `Moderate`, `Poor`), lalu menghasilkan file model `qualifresh.keras`.
-2. **Integrasi Model**: File `qualifresh.keras` hasil training dari Kaggle disimpan ke folder `model/qualifresh.keras`.
-3. **Inferensi di Aplikasi Web**: `app.py` memuat `model/qualifresh.keras` untuk memprediksi foto yang diunggah pengguna melalui Streamlit.
+2. **Integrasi Model**: File `qualifresh.keras` hasil training disimpan ke folder `model/qualifresh.keras`.
+3. **Inferensi di Aplikasi Web**: `app.py` memuat `model/qualifresh.keras` secara ter-cache dan menyajikan antarmuka 2-kolom berbasis **Gradio**.
 
 ## 📁 Struktur Proyek
 
 ```text
-qualifresh/
-├── app.py                    # Aplikasi web Streamlit (upload foto & hasil prediksi)
-├── train_model.py            # Script referensi/baseline training model lokal (v1)
+QualiFresh/
+├── app.py                    # Entry point aplikasi web Gradio
+├── qualifresh/
+│   ├── config.py             # Konfigurasi model, kelas, disclaimer, dan variasi ringkasan
+│   ├── inference.py          # Pemuatan model, normalisasi EXIF, preprocessing, & prediksi
+│   ├── knowledge_base.py     # Basis pengetahuan lokal buah/sayuran & fun facts
+│   ├── recommendations.py    # Penyusunan rekomendasi penanganan & estimasi simpan
+│   └── ui/
+│       ├── components.py     # Komponen HTML hasil analisis & kartu informasi
+│       └── styles.py         # Tema CSS Eco-Natural
+├── tests/
+│   └── test_qualifresh.py    # Unit & smoke tests
+├── train_model.py            # Script referensi training model lokal (v1)
 ├── dataset/                  # Contoh dataset lokal (fresh, moderate, poor)
 ├── model/
 │   ├── qualifresh.keras      # Model utama hasil training dari Kaggle
 │   └── qualifresh-v1.keras   # Model versi awal (training lokal)
 ├── requirements.txt          # Daftar library Python
-└── .gitignore
+└── .gitattributes            # Konfigurasi Git LFS untuk Hugging Face Spaces
 ```
 
-## 🚀 Cara Menjalankan (Semua Device)
+## 🚀 Cara Menjalankan Secara Lokal
 
 Pastikan **Python 3.10 – 3.12** sudah terpasang.
 
@@ -46,29 +69,25 @@ python -m venv .venv
 .venv\Scripts\Activate.ps1
 ```
 
-**Windows (CMD):**
-```cmd
-python -m venv .venv
-.venv\Scripts\activate.bat
-```
-
 ### 3. Install Dependensi & Jalankan Aplikasi
 ```bash
 pip install -r requirements.txt
-streamlit run app.py
+python app.py
 ```
-Buka `http://localhost:8501` di browser.
+Buka URL lokal yang tampil di terminal (umumnya `http://127.0.0.1:7860`).
 
-> **Akses dari HP / Device Lain (1 Wi-Fi):**
-> Jalankan `streamlit run app.py --server.address 0.0.0.0`, lalu buka **Network URL** yang muncul di terminal dari browser HP/tablet. Aplikasi otomatis menyesuaikan rotasi foto dari kamera HP.
+### 4. Menjalankan Pengujian
+```bash
+python -m unittest discover -s tests -v
+```
 
 ## 🧠 Pembaruan Model via Kaggle
 
 Jika melatih ulang atau memperbarui model melalui [Kaggle Notebook QualiFresh](https://www.kaggle.com/code/lutfiarrahmanmaarif/qualifresh) (berbasis **FruitQ Dataset**):
 1. Export model dalam format Keras (`.keras`) dengan urutan kelas `["Fresh", "Moderate", "Poor"]` dan input ukuran `224x224`.
 2. Unduh file model dan timpa `model/qualifresh.keras` di proyek ini.
-3. Jalankan ulang `streamlit run app.py`.
+3. Jalankan ulang `python app.py`.
 
 ## ⚠️ Catatan
 
-Hasil prediksi hanya berdasarkan kondisi visual foto, bukan jaminan keamanan atau kelayakan konsumsi.
+Hasil klasifikasi visual merupakan indikasi awal berdasarkan foto, bukan jaminan keamanan pangan atau kelayakan konsumsi.
