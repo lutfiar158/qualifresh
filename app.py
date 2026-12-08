@@ -8,8 +8,25 @@ import gradio as gr
 from PIL import Image
 
 from qualifresh.config import MODEL_PATH
-from qualifresh.inference import load_model, predict_condition, prepare_image
+from qualifresh.inference import (
+    PredictionResult,
+    load_model,
+    predict_condition,
+    prepare_image,
+)
 from qualifresh.knowledge_base import get_produce_options
+
+try:
+    import spaces
+
+    _gpu_decorator = spaces.GPU
+except ImportError:  # pragma: no cover
+
+    def _gpu_decorator(fn: Any = None, **_kwargs: Any) -> Any:
+        """Fallback dekorator no-op saat dijalankan di luar Hugging Face ZeroGPU."""
+        if fn is None:
+            return lambda func: func
+        return fn
 from qualifresh.recommendations import build_recommendation
 from qualifresh.ui import (
     CUSTOM_CSS,
@@ -40,6 +57,13 @@ def _initialize_model() -> tuple[Any | None, str | None]:
 
 
 MODEL, MODEL_LOAD_ERROR = _initialize_model()
+
+
+@_gpu_decorator(duration=30)
+def _predict_with_default_model(prepared_image: Image.Image) -> PredictionResult:
+    """Menjalankan inferensi menggunakan model utama (kompatibel dengan ZeroGPU)."""
+    active_model = load_model(str(MODEL_PATH))
+    return predict_condition(model=active_model, image=prepared_image)
 
 
 def run_analysis(
@@ -73,7 +97,11 @@ def run_analysis(
 
     try:
         prepared_image = prepare_image(image)
-        prediction = predict_condition(model=model, image=prepared_image)
+        prediction = (
+            _predict_with_default_model(prepared_image)
+            if model is MODEL
+            else predict_condition(model=model, image=prepared_image)
+        )
         recommendation = build_recommendation(
             produce_name=produce_name,
             status=prediction.status,
