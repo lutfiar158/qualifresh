@@ -4,18 +4,6 @@ from __future__ import annotations
 
 from typing import Any
 
-import gradio as gr
-from PIL import Image
-
-from qualifresh.config import MODEL_PATH
-from qualifresh.inference import (
-    PredictionResult,
-    load_model,
-    predict_condition,
-    prepare_image,
-)
-from qualifresh.knowledge_base import get_produce_options
-
 try:
     import spaces
 
@@ -27,6 +15,19 @@ except ImportError:  # pragma: no cover
         if fn is None:
             return lambda func: func
         return fn
+
+
+import gradio as gr
+from PIL import Image
+
+from qualifresh.config import MODEL_PATH
+from qualifresh.inference import (
+    PredictionResult,
+    load_model,
+    predict_condition,
+    prepare_image,
+)
+from qualifresh.knowledge_base import get_produce_options
 from qualifresh.recommendations import build_recommendation
 from qualifresh.ui import (
     CUSTOM_CSS,
@@ -40,28 +41,22 @@ from qualifresh.ui import (
 )
 
 
-def _initialize_model() -> tuple[Any | None, str | None]:
-    """Memuat model Keras satu kali saat aplikasi startup."""
+def _check_model_availability() -> str | None:
+    """Memeriksa keberadaan file model saat startup tanpa menginisialisasi TensorFlow."""
     if not MODEL_PATH.exists():
-        return None, (
+        return (
             "File model tidak ditemukan di `model/qualifresh.keras`. "
             "Pastikan file model tersedia sebelum menjalankan aplikasi."
         )
-    try:
-        return load_model(str(MODEL_PATH)), None
-    except Exception as exc:
-        return None, (
-            f"Model gagal dimuat dari `model/qualifresh.keras`: {exc}. "
-            "Periksa kompatibilitas versi TensorFlow/Keras atau integritas file model."
-        )
+    return None
 
 
-MODEL, MODEL_LOAD_ERROR = _initialize_model()
+MODEL_LOAD_ERROR = _check_model_availability()
 
 
 @_gpu_decorator(duration=30)
 def _predict_with_default_model(prepared_image: Image.Image) -> PredictionResult:
-    """Menjalankan inferensi menggunakan model utama (kompatibel dengan ZeroGPU)."""
+    """Memuat model secara lazy di dalam worker dan menjalankan inferensi."""
     active_model = load_model(str(MODEL_PATH))
     return predict_condition(model=active_model, image=prepared_image)
 
@@ -72,15 +67,14 @@ def run_analysis(
     prev_summary: str | None,
     prev_fun_fact: str | None,
     *,
-    model: Any | None = MODEL,
+    model: Any | None = None,
     model_error: str | None = MODEL_LOAD_ERROR,
 ) -> tuple[dict[str, Any], str, str | None, str | None]:
     """Menjalankan preprocessing 224x224, inferensi, dan penyusunan rekomendasi."""
-    if model is None:
-        error_msg = model_error or "Model tidak tersedia."
+    if model is None and model_error is not None:
         return (
             gr.update(value=None, visible=False),
-            render_error_html(error_msg),
+            render_error_html(model_error),
             prev_summary,
             prev_fun_fact,
         )
@@ -99,7 +93,7 @@ def run_analysis(
         prepared_image = prepare_image(image)
         prediction = (
             _predict_with_default_model(prepared_image)
-            if model is MODEL
+            if model is None
             else predict_condition(model=model, image=prepared_image)
         )
         recommendation = build_recommendation(
@@ -339,4 +333,4 @@ def build_eco_theme() -> gr.themes.Soft:
 demo = build_demo()
 
 if __name__ == "__main__":
-    demo.launch(theme=build_eco_theme(), css=CUSTOM_CSS)
+    demo.launch(theme=build_eco_theme(), css=CUSTOM_CSS, ssr_mode=False)

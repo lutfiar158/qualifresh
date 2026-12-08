@@ -1,5 +1,4 @@
 gradio>=6.0.0
-spaces
 tensorflow-cpu
 numpy
 pillow

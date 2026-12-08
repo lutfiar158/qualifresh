@@ -8,7 +8,6 @@ from hashlib import md5
 from typing import Any
 
 import numpy as np
-import tensorflow as tf
 from PIL import Image, ImageOps
 
 from qualifresh.config import CATEGORIES, IMG_SIZE, USE_MOBILENET_PREPROCESS_INPUT
@@ -25,8 +24,10 @@ class PredictionResult:
 
 
 @lru_cache(maxsize=1)
-def load_model(model_path: str) -> tf.keras.Model:
-    """Memuat model Keras dari disk sekali dan menyimpannya di cache."""
+def load_model(model_path: str) -> Any:
+    """Memuat model Keras secara lazy dan menyimpannya di cache proses."""
+    import tensorflow as tf
+
     return tf.keras.models.load_model(model_path, compile=False)
 
 
@@ -56,6 +57,8 @@ def preprocess_image(
     image_array = np.asarray(resized_image, dtype=np.float32)
 
     if use_mobilenet_preprocess:
+        import tensorflow as tf
+
         image_array = tf.keras.applications.mobilenet_v2.preprocess_input(image_array)
 
     return np.expand_dims(image_array, axis=0)

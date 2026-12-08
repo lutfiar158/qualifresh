@@ -117,14 +117,19 @@ class QualiFreshUnitTests(unittest.TestCase):
 class QualiFreshGradioAppTests(unittest.TestCase):
     """Smoke dan integration test antarmuka Gradio QualiFresh."""
 
-    def test_demo_initializes_and_loads_model_once(self) -> None:
+    def test_demo_initializes_without_eager_tensorflow_import(self) -> None:
+        import sys
         import gradio as gr
         import app
 
+        self.assertNotIn("tensorflow", sys.modules)
         self.assertIsInstance(app.demo, gr.Blocks)
-        self.assertIsNotNone(app.MODEL)
         self.assertIsNone(app.MODEL_LOAD_ERROR)
-        self.assertIs(load_model(str(MODEL_PATH)), app.MODEL)
+
+        # Pastikan cache pemuatan model bekerja saat dipanggil secara lazy.
+        loaded_first = load_model(str(MODEL_PATH))
+        loaded_second = load_model(str(MODEL_PATH))
+        self.assertIs(loaded_first, loaded_second)
 
         component_labels = [
             getattr(comp, "label", None) for comp in app.demo.blocks.values()
